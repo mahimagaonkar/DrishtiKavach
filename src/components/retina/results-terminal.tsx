@@ -7,13 +7,12 @@ import { HIGH_RISK_THRESHOLD, MODERATE_RISK_THRESHOLD, RISK_COPY, type RiskLevel
 import { useRetina } from "@/lib/retina-store";
 import { cn } from "@/lib/utils";
 
-const banner = cva("relative overflow-hidden rounded-2xl border-2 p-5 animate-fade-in-down", {
+const banner = cva("relative overflow-hidden rounded-2xl border-2 p-5", {
   variants: {
     risk: {
-      high: "border-risk-high bg-risk-high/10 [&]:animate-[fade-in-down_0.7s_cubic-bezier(0.22,1,0.36,1)_both,flash-border_1.1s_ease-in-out_infinite]",
-      moderate:
-        "border-risk-moderate bg-risk-moderate/10 [&]:animate-[fade-in-down_0.7s_cubic-bezier(0.22,1,0.36,1)_both,pulse-border_2.2s_ease-in-out_infinite]",
-      low: "border-risk-low/70 bg-risk-low/10 [&]:animate-[fade-in-down_0.7s_cubic-bezier(0.22,1,0.36,1)_both,steady-glow_4s_ease-in-out_infinite]",
+      high: "border-risk-high bg-risk-high/10 animate-flash-border",
+      moderate: "border-risk-moderate bg-risk-moderate/10 animate-pulse-border",
+      low: "border-risk-low/70 bg-risk-low/10 animate-steady-glow",
     },
   },
 });
@@ -34,7 +33,8 @@ export function TriageBanner() {
   const copy = RISK_COPY[result.risk];
 
   return (
-    <div key={result.id} className={banner({ risk: result.risk })} role="alert">
+    <div key={result.id} className="animate-fade-in-down">
+    <div className={banner({ risk: result.risk })} role="alert">
       <div className="flex items-start gap-4">
         <span className={cn("grid size-12 shrink-0 place-items-center rounded-xl bg-background/50", toneText({ risk: result.risk }))}>
           <Icon className="size-6" />
@@ -50,6 +50,7 @@ export function TriageBanner() {
           </span>
         </div>
       </div>
+    </div>
     </div>
   );
 }
