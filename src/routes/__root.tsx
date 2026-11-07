@@ -135,10 +135,10 @@ function RootComponent() {
             <AppSidebar />
             <SidebarInset className="bg-transparent">
               <TerminalHeader />
-              <main className="flex-1 bg-grid">
+              <div className="flex-1 bg-grid">
                 {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
                 <Outlet />
-              </main>
+              </div>
             </SidebarInset>
           </div>
         </SidebarProvider>
