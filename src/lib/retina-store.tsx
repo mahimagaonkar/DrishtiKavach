@@ -1,114 +1,179 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import sampleFundus from "@/assets/fundus.jpg";
 import {
+  PATIENTS,
   RISK_COPY,
-  getPatient,
+  SCAN_DURATION_MS,
+  applyResult,
+  assessmentVitals,
+  clinicianNameFromEmail,
+  nextPatientId,
   simulateDiagnostics,
-  type DiagnosticResult,
-  type HistoryPoint,
+  type Conditions,
   type Patient,
-  type Vitals,
 } from "@/lib/retina-data";
 
-type UploadState =
-  | { status: "idle" }
+export interface Clinician {
+  name: string;
+  email: string;
+}
+
+export type ScanImage =
   | { status: "processing"; name: string }
   | { status: "ready"; name: string; url: string; sizeKb: number };
 
-interface RetinaState {
-  patient: Patient;
-  vitals: Vitals;
-  result: DiagnosticResult;
-  history: HistoryPoint[];
-  running: boolean;
-  upload: UploadState;
-  selectPatient: (id: string) => void;
-  setVitals: (v: Partial<Vitals>) => void;
-  uploadImage: (file: File) => void;
-  clearImage: () => void;
-  runDiagnostics: () => void;
+export interface NewPatientInput {
+  name: string;
+  age: number;
+  sex: "M" | "F";
 }
 
+interface RetinaState {
+  ready: boolean;
+  clinician: Clinician | null;
+  patients: Patient[];
+  scans: Record<string, ScanImage | undefined>;
+  running: boolean;
+  signIn: (email: string) => void;
+  signOut: () => void;
+  findPatient: (id: string) => Patient | undefined;
+  registerPatient: (input: NewPatientInput) => Patient;
+  setConditions: (id: string, c: Partial<Conditions>) => void;
+  uploadImage: (id: string, file: File) => void;
+  loadSampleImage: (id: string) => void;
+  clearImage: (id: string) => void;
+  runDiagnostics: (id: string) => Promise<void>;
+}
+
+const STORAGE_KEY = "retinaguard-session-v2";
 const RetinaContext = createContext<RetinaState | null>(null);
 
 export function RetinaProvider({ children }: { children: ReactNode }) {
-  const [patientId, setPatientId] = useState("P-1001");
-  const patient = getPatient(patientId);
-  const [vitals, setVitalsState] = useState<Vitals>(patient.vitals);
-  const [result, setResult] = useState<DiagnosticResult>(patient.result);
-  const [history, setHistory] = useState<HistoryPoint[]>(patient.history);
+  const [ready, setReady] = useState(false);
+  const [clinician, setClinician] = useState<Clinician | null>(null);
+  const [patients, setPatients] = useState<Patient[]>(PATIENTS);
+  const [scans, setScans] = useState<Record<string, ScanImage | undefined>>({});
   const [running, setRunning] = useState(false);
-  const [upload, setUpload] = useState<UploadState>({ status: "idle" });
   const timers = useRef<number[]>([]);
-  const vitalsRef = useRef(vitals);
-  vitalsRef.current = vitals;
+  const patientsRef = useRef(patients);
+  patientsRef.current = patients;
+
+  // Restore the session after hydration so server and client render the same markup.
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as { clinician: Clinician | null; patients: Patient[] };
+        setClinician(saved.clinician);
+        if (Array.isArray(saved.patients) && saved.patients.length) setPatients(saved.patients);
+      }
+    } catch {
+      /* ignore corrupt session */
+    }
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ clinician, patients }));
+  }, [ready, clinician, patients]);
 
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
 
-  const selectPatient = useCallback((id: string) => {
-    const p = getPatient(id);
-    setPatientId(p.id);
-    setVitalsState(p.vitals);
-    setResult(p.result);
-    setHistory(p.history);
-    setRunning(false);
+  const signIn = useCallback((email: string) => {
+    setClinician({ email, name: clinicianNameFromEmail(email) });
   }, []);
 
-  const setVitals = useCallback((v: Partial<Vitals>) => {
-    setVitalsState((prev) => ({ ...prev, ...v }));
+  const signOut = useCallback(() => {
+    setClinician(null);
+    setScans({});
   }, []);
 
-  const uploadImage = useCallback((file: File) => {
-    setUpload({ status: "processing", name: file.name });
+  const findPatient = useCallback((id: string) => patients.find((p) => p.id === id), [patients]);
+
+  const registerPatient = useCallback((input: NewPatientInput) => {
+    const p: Patient = {
+      id: nextPatientId(patientsRef.current),
+      name: input.name.trim(),
+      age: input.age,
+      sex: input.sex,
+      caseLabel: "New Registration",
+      diabetesYears: null,
+      conditions: { diabetes: false, hypertension: false },
+      vitals: null,
+      result: null,
+      history: [],
+      registered: true,
+    };
+    patientsRef.current = [...patientsRef.current, p];
+    setPatients(patientsRef.current);
+    return p;
+  }, []);
+
+  const setConditions = useCallback((id: string, c: Partial<Conditions>) => {
+    setPatients((list) => list.map((p) => (p.id === id ? { ...p, conditions: { ...p.conditions, ...c } } : p)));
+  }, []);
+
+  const uploadImage = useCallback((id: string, file: File) => {
+    setScans((s) => ({ ...s, [id]: { status: "processing", name: file.name } }));
     const url = URL.createObjectURL(file);
     const t = window.setTimeout(() => {
-      setUpload({ status: "ready", name: file.name, url, sizeKb: Math.round(file.size / 1024) });
-      toast.success("Fundus image preprocessed", {
-        description: "Normalised, vessel-enhanced and ready for inference.",
-      });
-    }, 1600);
+      setScans((s) => ({ ...s, [id]: { status: "ready", name: file.name, url, sizeKb: Math.round(file.size / 1024) } }));
+      toast.success("Fundus image preprocessed", { description: "Normalised, vessel-enhanced and ready for inference." });
+    }, 1400);
     timers.current.push(t);
   }, []);
 
-  const clearImage = useCallback(() => setUpload({ status: "idle" }), []);
-
-  const runDiagnostics = useCallback(() => {
-    setRunning(true);
-    const t = window.setTimeout(() => {
-      const currentVitals = vitalsRef.current;
-      const next = simulateDiagnostics(currentVitals);
-      setResult(next);
-      setHistory((h) =>
-        h.map((pt, i) =>
-          i === h.length - 1
-            ? { ...pt, dr: next.dr, glaucoma: next.glaucoma, amd: next.amd, ...currentVitals }
-            : pt,
-        ),
-      );
-      toast(`Assessment complete · ${RISK_COPY[next.risk].title}`, {
-        description: `DR ${next.dr}% · Glaucoma ${next.glaucoma}% · AMD ${next.amd}%`,
-      });
-      setRunning(false);
-    }, 2000);
-    timers.current.push(t);
+  const loadSampleImage = useCallback((id: string) => {
+    setScans((s) => ({ ...s, [id]: { status: "ready", name: "sample_fundus_OD.jpg", url: sampleFundus, sizeKb: 186 } }));
   }, []);
+
+  const clearImage = useCallback((id: string) => {
+    setScans((s) => ({ ...s, [id]: undefined }));
+  }, []);
+
+  const runDiagnostics = useCallback(
+    (id: string) =>
+      new Promise<void>((resolve) => {
+        setRunning(true);
+        const t = window.setTimeout(() => {
+          const patient = patientsRef.current.find((p) => p.id === id);
+          if (patient) {
+            const next = { ...simulateDiagnostics(assessmentVitals(patient)), assessedAt: new Date().toISOString() };
+            patientsRef.current = patientsRef.current.map((p) => (p.id === id ? applyResult(p, next) : p));
+            setPatients(patientsRef.current);
+            toast(`Assessment complete · ${RISK_COPY[next.risk].title}`, {
+              description: `DR ${next.dr}% · Glaucoma ${next.glaucoma}% · AMD ${next.amd}%`,
+            });
+          }
+          setRunning(false);
+          resolve();
+        }, SCAN_DURATION_MS);
+        timers.current.push(t);
+      }),
+    [],
+  );
 
   const value = useMemo(
     () => ({
-      patient,
-      vitals,
-      result,
-      history,
+      ready,
+      clinician,
+      patients,
+      scans,
       running,
-      upload,
-      selectPatient,
-      setVitals,
+      signIn,
+      signOut,
+      findPatient,
+      registerPatient,
+      setConditions,
       uploadImage,
+      loadSampleImage,
       clearImage,
       runDiagnostics,
     }),
-    [patient, vitals, result, history, running, upload, selectPatient, setVitals, uploadImage, clearImage, runDiagnostics],
+    [ready, clinician, patients, scans, running, signIn, signOut, findPatient, registerPatient, setConditions, uploadImage, loadSampleImage, clearImage, runDiagnostics],
   );
 
   return <RetinaContext.Provider value={value}>{children}</RetinaContext.Provider>;

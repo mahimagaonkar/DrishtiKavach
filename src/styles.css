@@ -71,6 +71,46 @@
   --animate-scan: scan 3.2s linear infinite;
   --animate-heat-breathe: heat-breathe 3s ease-in-out infinite;
   --animate-glow-pulse: glow-pulse 1.4s ease-in-out infinite;
+  --animate-page-in: page-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-tab-in: tab-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-orbit: orbit 6s linear infinite;
+  --animate-orbit-reverse: orbit 9s linear infinite reverse;
+  --animate-radar: orbit 2.2s linear infinite;
+  --animate-scan-fast: scan 1.4s ease-in-out infinite alternate;
+  --animate-blink: blink 1s steps(2, start) infinite;
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.995);
+      filter: blur(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      filter: blur(0);
+    }
+  }
+  @keyframes tab-in {
+    from {
+      opacity: 0;
+      transform: translateX(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes orbit {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes blink {
+    to {
+      visibility: hidden;
+    }
+  }
 
   @keyframes fade-in-down {
     from {
@@ -298,6 +338,15 @@
     transparent,
     color-mix(in oklab, var(--primary) 55%, transparent),
     transparent
+  );
+}
+
+@utility radar-sweep {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 290deg,
+    color-mix(in oklab, var(--primary) 55%, transparent) 360deg
   );
 }
 

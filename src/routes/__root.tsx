@@ -12,9 +12,6 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { AppSidebar } from "@/components/retina/app-sidebar";
-import { TerminalHeader } from "@/components/retina/terminal-header";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
 import { RetinaProvider } from "@/lib/retina-store";
 
@@ -130,18 +127,8 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <RetinaProvider>
-        <SidebarProvider>
-          <div className="flex min-h-screen w-full">
-            <AppSidebar />
-            <SidebarInset className="bg-transparent">
-              <TerminalHeader />
-              <div className="flex-1 bg-grid">
-                {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-                <Outlet />
-              </div>
-            </SidebarInset>
-          </div>
-        </SidebarProvider>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
         <Toaster position="bottom-right" theme="dark" />
       </RetinaProvider>
     </QueryClientProvider>

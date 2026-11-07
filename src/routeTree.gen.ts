@@ -10,63 +10,73 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as IntakeRouteImport } from './routes/intake'
-import { Route as RecordsRouteImport } from './routes/records'
-import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as ClinicRouteImport } from './routes/_clinic'
+import { Route as ClinicHubRouteImport } from './routes/_clinic.hub'
+import { Route as ClinicReportPatientIdRouteImport } from './routes/_clinic.report.$patientId'
+import { Route as ClinicScanPatientIdRouteImport } from './routes/_clinic.scan.$patientId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IntakeRoute = IntakeRouteImport.update({
-  id: '/intake',
-  path: '/intake',
+const ClinicRoute = ClinicRouteImport.update({
+  id: '/_clinic',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RecordsRoute = RecordsRouteImport.update({
-  id: '/records',
-  path: '/records',
-  getParentRoute: () => rootRouteImport,
+const ClinicHubRoute = ClinicHubRouteImport.update({
+  id: '/hub',
+  path: '/hub',
+  getParentRoute: () => ClinicRoute,
 } as any)
-const SettingsRoute = SettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => rootRouteImport,
+const ClinicReportPatientIdRoute = ClinicReportPatientIdRouteImport.update({
+  id: '/report/$patientId',
+  path: '/report/$patientId',
+  getParentRoute: () => ClinicRoute,
+} as any)
+const ClinicScanPatientIdRoute = ClinicScanPatientIdRouteImport.update({
+  id: '/scan/$patientId',
+  path: '/scan/$patientId',
+  getParentRoute: () => ClinicRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/intake': typeof IntakeRoute
-  '/records': typeof RecordsRoute
-  '/settings': typeof SettingsRoute
+  '/hub': typeof ClinicHubRoute
+  '/report/$patientId': typeof ClinicReportPatientIdRoute
+  '/scan/$patientId': typeof ClinicScanPatientIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/intake': typeof IntakeRoute
-  '/records': typeof RecordsRoute
-  '/settings': typeof SettingsRoute
+  '/hub': typeof ClinicHubRoute
+  '/report/$patientId': typeof ClinicReportPatientIdRoute
+  '/scan/$patientId': typeof ClinicScanPatientIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/intake': typeof IntakeRoute
-  '/records': typeof RecordsRoute
-  '/settings': typeof SettingsRoute
+  '/_clinic': typeof ClinicRouteWithChildren
+  '/_clinic/hub': typeof ClinicHubRoute
+  '/_clinic/report/$patientId': typeof ClinicReportPatientIdRoute
+  '/_clinic/scan/$patientId': typeof ClinicScanPatientIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/intake' | '/records' | '/settings'
+  fullPaths: '/' | '/hub' | '/report/$patientId' | '/scan/$patientId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/intake' | '/records' | '/settings'
-  id: '__root__' | '/' | '/intake' | '/records' | '/settings'
+  to: '/' | '/hub' | '/report/$patientId' | '/scan/$patientId'
+  id:
+    | '__root__'
+    | '/'
+    | '/_clinic'
+    | '/_clinic/hub'
+    | '/_clinic/report/$patientId'
+    | '/_clinic/scan/$patientId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  IntakeRoute: typeof IntakeRoute
-  RecordsRoute: typeof RecordsRoute
-  SettingsRoute: typeof SettingsRoute
+  ClinicRoute: typeof ClinicRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -78,35 +88,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/intake': {
-      id: '/intake'
-      path: '/intake'
-      fullPath: '/intake'
-      preLoaderRoute: typeof IntakeRouteImport
+    '/_clinic': {
+      id: '/_clinic'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof ClinicRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/records': {
-      id: '/records'
-      path: '/records'
-      fullPath: '/records'
-      preLoaderRoute: typeof RecordsRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_clinic/hub': {
+      id: '/_clinic/hub'
+      path: '/hub'
+      fullPath: '/hub'
+      preLoaderRoute: typeof ClinicHubRouteImport
+      parentRoute: typeof ClinicRoute
     }
-    '/settings': {
-      id: '/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof SettingsRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_clinic/report/$patientId': {
+      id: '/_clinic/report/$patientId'
+      path: '/report/$patientId'
+      fullPath: '/report/$patientId'
+      preLoaderRoute: typeof ClinicReportPatientIdRouteImport
+      parentRoute: typeof ClinicRoute
+    }
+    '/_clinic/scan/$patientId': {
+      id: '/_clinic/scan/$patientId'
+      path: '/scan/$patientId'
+      fullPath: '/scan/$patientId'
+      preLoaderRoute: typeof ClinicScanPatientIdRouteImport
+      parentRoute: typeof ClinicRoute
     }
   }
 }
 
+interface ClinicRouteChildren {
+  ClinicHubRoute: typeof ClinicHubRoute
+  ClinicReportPatientIdRoute: typeof ClinicReportPatientIdRoute
+  ClinicScanPatientIdRoute: typeof ClinicScanPatientIdRoute
+}
+
+const ClinicRouteChildren: ClinicRouteChildren = {
+  ClinicHubRoute: ClinicHubRoute,
+  ClinicReportPatientIdRoute: ClinicReportPatientIdRoute,
+  ClinicScanPatientIdRoute: ClinicScanPatientIdRoute,
+}
+
+const ClinicRouteWithChildren =
+  ClinicRoute._addFileChildren(ClinicRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  IntakeRoute: IntakeRoute,
-  RecordsRoute: RecordsRoute,
-  SettingsRoute: SettingsRoute,
+  ClinicRoute: ClinicRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
