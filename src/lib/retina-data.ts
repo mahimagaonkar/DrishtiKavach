@@ -94,7 +94,7 @@ const LESION_SITES: Array<{ x: number; y: number }> = [
 
 function makeHistory(rows: Array<[number, number, number, number, number]>): HistoryPoint[] {
   return rows.map(([dr, glaucoma, amd, systolic, hba1c], i) => ({
-    label: TIMELINE_LABELS[i],
+    label: TIMELINE_LABELS[i] ?? "",
     dr,
     glaucoma,
     amd,
@@ -192,7 +192,7 @@ export const PATIENTS: Patient[] = [
 ];
 
 export function getPatient(id: string): Patient {
-  return PATIENTS.find((p) => p.id === id) ?? PATIENTS[0];
+  return PATIENTS.find((p) => p.id === id) ?? PATIENTS[0]!;
 }
 
 export function patientOptionLabel(p: Patient) {

@@ -98,7 +98,7 @@ export function IntakePanel({ className, delay }: { className?: string; delay?: 
             max={14}
             step={0.1}
             value={[vitals.hba1c]}
-            onValueChange={([v]) => setVitals({ hba1c: v })}
+            onValueChange={([v]) => setVitals({ hba1c: v ?? 4 })}
             className="relative flex h-5 w-full touch-none select-none items-center"
             aria-label="HbA1c level"
           >

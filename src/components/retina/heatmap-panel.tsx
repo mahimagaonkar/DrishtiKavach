@@ -109,7 +109,7 @@ export function HeatmapPanel({ className, delay }: { className?: string; delay?:
             max={1}
             step={0.05}
             value={[opacity]}
-            onValueChange={([v]) => setOpacity(v)}
+            onValueChange={([v]) => setOpacity(v ?? 0.8)}
             className="relative flex h-4 flex-1 touch-none select-none items-center"
             aria-label="Heatmap opacity"
           >

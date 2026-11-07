@@ -45,7 +45,7 @@ function SettingsPage() {
               </Label>
               <p className="mt-0.5 text-xs text-muted-foreground">{p.desc}</p>
             </div>
-            <Switch id={p.id} checked={prefs[p.id]} onCheckedChange={(v) => setPrefs((s) => ({ ...s, [p.id]: v }))} />
+            <Switch id={p.id} checked={prefs[p.id] ?? false} onCheckedChange={(v) => setPrefs((s) => ({ ...s, [p.id]: v }))} />
           </div>
         ))}
       </section>

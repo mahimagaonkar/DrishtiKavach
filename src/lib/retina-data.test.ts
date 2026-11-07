@@ -10,8 +10,8 @@ describe("patient presets", () => {
 
   it("John Doe history trends upward", () => {
     const dr = getPatient("P-1001").history.map((h) => h.dr);
-    expect(dr[0]).toBeLessThan(dr[1]);
-    expect(dr[1]).toBeLessThan(dr[2]);
+    expect(dr).toEqual([...dr].sort((a, b) => a - b));
+    expect(new Set(dr).size).toBe(3);
   });
 
   it("Jane Smith (stable) loads low risk with DR 8 / Glaucoma 4 / AMD 3", () => {

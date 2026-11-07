@@ -9,8 +9,8 @@ interface PanelProps {
   icon: LucideIcon;
   actions?: ReactNode;
   children: ReactNode;
-  className?: string;
-  delay?: number;
+  className?: string | undefined;
+  delay?: number | undefined;
 }
 
 export function Panel({ code, title, icon: Icon, actions, children, className, delay = 0 }: PanelProps) {

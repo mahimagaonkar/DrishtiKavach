@@ -43,8 +43,8 @@ function Delta({ label, from, to, unit = "pts" }: { label: string; from: number;
 export function TimeSeriesPanel({ className, delay }: { className?: string; delay?: number }) {
   const { history, result, patient } = useRetina();
   const [view, setView] = useState<"prob" | "vitals">("prob");
-  const first = history[0];
-  const last = history[history.length - 1];
+  const first = history[0]!;
+  const last = history[history.length - 1]!;
   const chartKey = `${result.id}-${view}`;
 
   return (
