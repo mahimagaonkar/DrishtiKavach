@@ -42,7 +42,7 @@ interface RetinaState {
   registerPatient: (input: NewPatientInput) => Patient;
   setConditions: (id: string, c: Partial<Conditions>) => void;
   uploadImage: (id: string, file: File) => void;
-  useSampleImage: (id: string) => void;
+  loadSampleImage: (id: string) => void;
   clearImage: (id: string) => void;
   runDiagnostics: (id: string) => Promise<void>;
 }
@@ -126,7 +126,7 @@ export function RetinaProvider({ children }: { children: ReactNode }) {
     timers.current.push(t);
   }, []);
 
-  const useSampleImage = useCallback((id: string) => {
+  const loadSampleImage = useCallback((id: string) => {
     setScans((s) => ({ ...s, [id]: { status: "ready", name: "sample_fundus_OD.jpg", url: sampleFundus, sizeKb: 186 } }));
   }, []);
 
@@ -169,11 +169,11 @@ export function RetinaProvider({ children }: { children: ReactNode }) {
       registerPatient,
       setConditions,
       uploadImage,
-      useSampleImage,
+      loadSampleImage,
       clearImage,
       runDiagnostics,
     }),
-    [ready, clinician, patients, scans, running, signIn, signOut, findPatient, registerPatient, setConditions, uploadImage, useSampleImage, clearImage, runDiagnostics],
+    [ready, clinician, patients, scans, running, signIn, signOut, findPatient, registerPatient, setConditions, uploadImage, loadSampleImage, clearImage, runDiagnostics],
   );
 
   return <RetinaContext.Provider value={value}>{children}</RetinaContext.Provider>;
