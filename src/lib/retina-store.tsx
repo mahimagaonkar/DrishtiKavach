@@ -41,6 +41,8 @@ export function RetinaProvider({ children }: { children: ReactNode }) {
   const [running, setRunning] = useState(false);
   const [upload, setUpload] = useState<UploadState>({ status: "idle" });
   const timers = useRef<number[]>([]);
+  const vitalsRef = useRef(vitals);
+  vitalsRef.current = vitals;
 
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
 
@@ -74,20 +76,18 @@ export function RetinaProvider({ children }: { children: ReactNode }) {
   const runDiagnostics = useCallback(() => {
     setRunning(true);
     const t = window.setTimeout(() => {
-      setVitalsState((currentVitals) => {
-        const next = simulateDiagnostics(currentVitals);
-        setResult(next);
-        setHistory((h) =>
-          h.map((pt, i) =>
-            i === h.length - 1
-              ? { ...pt, dr: next.dr, glaucoma: next.glaucoma, amd: next.amd, ...currentVitals }
-              : pt,
-          ),
-        );
-        toast(`Assessment complete · ${RISK_COPY[next.risk].title}`, {
-          description: `DR ${next.dr}% · Glaucoma ${next.glaucoma}% · AMD ${next.amd}%`,
-        });
-        return currentVitals;
+      const currentVitals = vitalsRef.current;
+      const next = simulateDiagnostics(currentVitals);
+      setResult(next);
+      setHistory((h) =>
+        h.map((pt, i) =>
+          i === h.length - 1
+            ? { ...pt, dr: next.dr, glaucoma: next.glaucoma, amd: next.amd, ...currentVitals }
+            : pt,
+        ),
+      );
+      toast(`Assessment complete · ${RISK_COPY[next.risk].title}`, {
+        description: `DR ${next.dr}% · Glaucoma ${next.glaucoma}% · AMD ${next.amd}%`,
       });
       setRunning(false);
     }, 2000);
