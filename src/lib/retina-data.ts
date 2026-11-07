@@ -5,6 +5,11 @@ export interface Vitals {
   hba1c: number;
 }
 
+export interface Conditions {
+  diabetes: boolean;
+  hypertension: boolean;
+}
+
 export interface Hotspot {
   /** percent position over the fundus image */
   x: number;
@@ -23,6 +28,7 @@ export interface DiagnosticResult {
   risk: RiskLevel;
   confidence: number;
   hotspots: Hotspot[];
+  assessedAt?: string;
 }
 
 export interface HistoryPoint {
@@ -30,8 +36,9 @@ export interface HistoryPoint {
   dr: number;
   glaucoma: number;
   amd: number;
-  systolic: number;
-  hba1c: number;
+  /** Lab values are only present for patients with records on file. */
+  systolic?: number;
+  hba1c?: number;
 }
 
 export interface Patient {
@@ -40,14 +47,20 @@ export interface Patient {
   caseLabel: string;
   age: number;
   sex: "M" | "F";
-  diabetesYears: number;
-  vitals: Vitals;
-  result: DiagnosticResult;
+  diabetesYears: number | null;
+  conditions: Conditions;
+  /** Lab values pulled from records; null for newly registered patients. */
+  vitals: Vitals | null;
+  /** Latest assessment; null until a new patient's first scan. */
+  result: DiagnosticResult | null;
   history: HistoryPoint[];
+  registered?: boolean;
 }
 
 export const HIGH_RISK_THRESHOLD = 60;
 export const MODERATE_RISK_THRESHOLD = 25;
+/** Length of the full-screen scanning sequence after "Execute AI Diagnostics". */
+export const SCAN_DURATION_MS = 3000;
 
 /** Risk tier is driven by the highest disease probability. */
 export function classifyRisk(dr: number, glaucoma: number, amd: number): RiskLevel {
@@ -77,6 +90,7 @@ export const RISK_COPY: Record<RiskLevel, { title: string; message: string; acti
 };
 
 export const TIMELINE_LABELS = ["12 Months Ago", "6 Months Ago", "Current Evaluation"] as const;
+export const CURRENT_LABEL = "Current Evaluation";
 
 /** Vessel bifurcation / lesion-prone coordinates on the reference fundus image. */
 const LESION_SITES: Array<{ x: number; y: number }> = [
@@ -111,6 +125,7 @@ export const PATIENTS: Patient[] = [
     age: 58,
     sex: "M",
     diabetesYears: 14,
+    conditions: { diabetes: true, hypertension: true },
     vitals: { systolic: 152, hba1c: 9.8 },
     result: {
       id: "P-1001-baseline",
@@ -142,6 +157,7 @@ export const PATIENTS: Patient[] = [
     age: 46,
     sex: "F",
     diabetesYears: 5,
+    conditions: { diabetes: true, hypertension: false },
     vitals: { systolic: 119, hba1c: 5.6 },
     result: {
       id: "P-1002-baseline",
@@ -168,6 +184,7 @@ export const PATIENTS: Patient[] = [
     age: 63,
     sex: "M",
     diabetesYears: 9,
+    conditions: { diabetes: true, hypertension: true },
     vitals: { systolic: 138, hba1c: 7.8 },
     result: {
       id: "P-1003-baseline",
@@ -195,15 +212,41 @@ export function getPatient(id: string): Patient {
   return PATIENTS.find((p) => p.id === id) ?? PATIENTS[0]!;
 }
 
-export function patientOptionLabel(p: Patient) {
-  return `${p.name} [ID: ${p.id}] - ${p.caseLabel}`;
+/** Case-insensitive match on patient ID (with or without the "P-" prefix) or name. */
+export function searchPatients(list: Patient[], query: string): Patient[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return list;
+  const digits = q.replace(/^p-?/, "");
+  return list.filter(
+    (p) =>
+      p.id.toLowerCase().includes(q) ||
+      (digits.length > 0 && /^\d+$/.test(digits) && p.id.toLowerCase().includes(digits)) ||
+      p.name.toLowerCase().includes(q),
+  );
+}
+
+export function nextPatientId(list: Patient[]): string {
+  const max = list.reduce((m, p) => Math.max(m, Number(p.id.replace(/\D/g, "")) || 0), 1000);
+  return `P-${max + 1}`;
+}
+
+/**
+ * New patients have no lab values on file; the model uses representative
+ * values for the conditions ticked at the scanner instead.
+ */
+export function vitalsFromConditions(c: Conditions): Vitals {
+  return { hba1c: c.diabetes ? 8.2 : 5.4, systolic: c.hypertension ? 150 : 118 };
+}
+
+export function assessmentVitals(p: Patient): Vitals {
+  return p.vitals ?? vitalsFromConditions(p.conditions);
 }
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 /**
- * Mock inference: randomised outputs, nudged by the entered vitals so the
- * simulated result reacts to intake data.
+ * Mock inference: randomised outputs, nudged by the patient's vitals so the
+ * simulated result reacts to their medical history.
  */
 export function simulateDiagnostics(vitals: Vitals, rng: () => number = Math.random): DiagnosticResult {
   const between = (a: number, b: number) => a + rng() * (b - a);
@@ -232,4 +275,39 @@ export function simulateDiagnostics(vitals: Vitals, rng: () => number = Math.ran
     confidence: Math.round(between(88, 99) * 10) / 10,
     hotspots,
   };
+}
+
+/** Puts a fresh result into the "Current Evaluation" slot of the timeline. */
+export function applyResult(p: Patient, result: DiagnosticResult): Patient {
+  const point: HistoryPoint = {
+    label: CURRENT_LABEL,
+    dr: result.dr,
+    glaucoma: result.glaucoma,
+    amd: result.amd,
+    ...(p.vitals ?? {}),
+  };
+  const last = p.history[p.history.length - 1];
+  const history =
+    last && last.label === CURRENT_LABEL ? [...p.history.slice(0, -1), point] : [...p.history, point];
+  return { ...p, result, history };
+}
+
+export function clinicianNameFromEmail(email: string): string {
+  const local = email.split("@")[0] ?? "";
+  const parts = local
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((s) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase());
+  if (parts[0] === "Dr") return `Dr. ${parts.slice(1).join(" ")}`.trim();
+  return parts.join(" ") || "Clinician";
+}
+
+export function initials(name: string) {
+  return name
+    .replace(/^Dr\.\s*/, "")
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 }
