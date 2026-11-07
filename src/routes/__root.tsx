@@ -142,7 +142,7 @@ function RootComponent() {
             </SidebarInset>
           </div>
         </SidebarProvider>
-        <Toaster position="bottom-right" />
+        <Toaster position="bottom-right" theme="dark" />
       </RetinaProvider>
     </QueryClientProvider>
   );

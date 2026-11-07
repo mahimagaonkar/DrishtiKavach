@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- All patient/diagnostic data is mock data in `src/lib/retina-data.ts`, shared app-wide via `RetinaProvider` (`src/lib/retina-store.tsx`) mounted in `__root.tsx`; no backend so the terminal works out of the box.
+- Risk tier is always derived from `classifyRisk` (peak disease probability) so banners, badges and records stay consistent; tests live in `src/lib/retina-data.test.ts`.

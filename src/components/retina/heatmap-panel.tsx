@@ -29,6 +29,16 @@ function HeatLayer({ hotspots, opacity, replayKey }: { hotspots: Hotspot[]; opac
   );
 }
 
+function regionName(h: Hotspot) {
+  const dx = h.x - 76;
+  const dy = h.y - 45;
+  if (Math.hypot(dx, dy) < 8) return "Optic disc margin";
+  if (Math.hypot(h.x - 40, h.y - 48) < 9) return "Macular region";
+  const vert = h.y < 45 ? "Superior" : "Inferior";
+  const horiz = h.x > 55 ? "nasal" : "temporal";
+  return `${vert} ${horiz} arcade`;
+}
+
 function FundusFrame({ src, label, children, onHover }: { src: string; label: string; children?: React.ReactNode; onHover?: (v: boolean) => void }) {
   return (
     <figure className="space-y-2" onMouseEnter={() => onHover?.(true)} onMouseLeave={() => onHover?.(false)}>
@@ -138,6 +148,27 @@ export function HeatmapPanel({ className, delay }: { className?: string; delay?:
             </p>
             <p className="font-mono text-lg font-semibold">{peak ? Math.round(peak.intensity * 100) : 0}%</p>
           </div>
+        </div>
+        <div key={result.id} className="space-y-1.5">
+          <p className="font-mono text-[0.6rem] uppercase tracking-[0.16em] text-muted-foreground">Localised findings</p>
+          {[...result.hotspots]
+            .sort((a, b) => b.intensity - a.intensity)
+            .slice(0, 4)
+            .map((h, i) => (
+              <div
+                key={i}
+                className="glass-inset flex items-center justify-between px-3 py-2 text-xs animate-fade-in-up"
+                style={{ animationDelay: `${i * 80}ms` }}
+              >
+                <span className="text-foreground">{regionName(h)}</span>
+                <span className="flex items-center gap-2 font-mono text-[0.65rem] text-muted-foreground">
+                  ({h.x}, {h.y})
+                  <span className="h-1.5 w-12 overflow-hidden rounded-full bg-muted">
+                    <span className="block h-full bg-gradient-heat" style={{ width: `${Math.round(h.intensity * 100)}%` }} />
+                  </span>
+                </span>
+              </div>
+            ))}
         </div>
       </div>
     </Panel>

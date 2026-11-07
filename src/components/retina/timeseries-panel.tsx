@@ -83,7 +83,7 @@ export function TimeSeriesPanel({ className, delay }: { className?: string; dela
             <ChartContainer config={probConfig} className="aspect-auto h-[300px] w-full">
               <LineChart data={history} margin={{ top: 16, right: 16, left: -8, bottom: 0 }}>
                 <CartesianGrid vertical={false} strokeDasharray="3 6" />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={10} />
+                <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={10} interval={0} padding={{ left: 40, right: 40 }} />
                 <YAxis domain={[0, 100]} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}%`} width={48} />
                 <ReferenceLine y={HIGH_RISK_THRESHOLD} stroke="var(--risk-high)" strokeDasharray="4 4" strokeOpacity={0.6} label={{ value: "High-risk threshold", fill: "var(--risk-high)", fontSize: 10, position: "insideTopRight" }} />
                 <ChartTooltip cursor={{ stroke: "var(--primary)", strokeOpacity: 0.3 }} content={<ChartTooltipContent indicator="line" />} />
@@ -106,7 +106,7 @@ export function TimeSeriesPanel({ className, delay }: { className?: string; dela
             <ChartContainer config={vitalsConfig} className="aspect-auto h-[300px] w-full">
               <LineChart data={history} margin={{ top: 16, right: 0, left: -8, bottom: 0 }}>
                 <CartesianGrid vertical={false} strokeDasharray="3 6" />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={10} />
+                <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={10} interval={0} padding={{ left: 40, right: 40 }} />
                 <YAxis yAxisId="bp" domain={[90, 200]} tickLine={false} axisLine={false} width={44} />
                 <YAxis yAxisId="hb" orientation="right" domain={[4, 14]} tickLine={false} axisLine={false} width={36} />
                 <ChartTooltip cursor={{ stroke: "var(--primary)", strokeOpacity: 0.3 }} content={<ChartTooltipContent indicator="line" />} />
