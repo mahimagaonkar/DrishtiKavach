@@ -31,4 +31,6 @@ use the editor.
 
 ## Project rules
 - All patient/diagnostic data is mock data in `src/lib/retina-data.ts`, shared app-wide via `RetinaProvider` (`src/lib/retina-store.tsx`) mounted in `__root.tsx`; no backend so the terminal works out of the box.
+- Sign-in is a mock session in `RetinaProvider` (kept in sessionStorage); signed-in pages live under the pathless `_clinic` layout, which guards the session and owns the header/step tracker and page-transition wrapper.
+- Report tabs are driven by the `tab` search param so each tab is linkable.
 - Risk tier is always derived from `classifyRisk` (peak disease probability) so banners, badges and records stay consistent; tests live in `src/lib/retina-data.test.ts`.
