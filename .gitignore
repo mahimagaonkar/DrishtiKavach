@@ -1,32 +1,23 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+# Dependencies
+node_modules/
+venv/
+.venv/
+__pycache__/
+*.pyc
 
-node_modules
-dist
-dist-ssr
-.output
-.vinxi
-.tanstack/**
-.nitro
-*.local
+# Build outputs
+dist/
+.vite/
 
-# Wrangler / Cloudflare
-.wrangler/
-.dev.vars
+# Local SQLite database & uploaded test images
+*.db
+*.sqlite3
+backend/uploads/
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
+# Secrets & Kaggle API credentials
+.env
+kaggle.json
+
+# OS files
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+Thumbs.db
