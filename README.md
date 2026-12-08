@@ -1,4 +1,4 @@
-# 👁️ RetinaGuard — Explainable AI Retinal Disease Triage System
+# 👁️ DrishtiKavach — Explainable AI Retinal Disease Triage System
 
 > **Multi-label ophthalmic screening system built with PyTorch (EfficientNet-B0), Grad-CAM Explainable AI, FastAPI, SQLite, and React + TypeScript.**
 
